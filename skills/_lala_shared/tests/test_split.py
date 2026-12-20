@@ -1,5 +1,5 @@
 """离线交接检查。仅在临时项目中使用模拟记录。"""
-import json,re,sys,subprocess,tempfile,unittest
+import json,re,sys,subprocess,tempfile,unittest,shutil
 from pathlib import Path
 S=Path(__file__).resolve().parents[1]
 
@@ -19,6 +19,48 @@ class Split(unittest.TestCase):
         self.assertEqual(len(re.findall('^## [0-9]{2}　',(S/'references/方法论.md').read_text(),re.M)),12)
     def call(self,*args):
         return subprocess.run([sys.executable,'-B',S/'scripts/project.py',*args],text=True,capture_output=True)
+    def test_project_without_pages(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            shared=Path(tmp)/'shared'
+            for name in ('scripts','assets'):
+                shutil.copytree(S/name,shared/name,ignore=shutil.ignore_patterns('*.html'))
+            schema=shared/'assets/项目执行表字段.json'
+            fields=json.loads(schema.read_text())
+            self.assertEqual((len(fields),sum(map(len,fields.values()))),(13,220))
+            project=Path(tmp)/'本案'
+            def run(*args):
+                return subprocess.run([sys.executable,'-B',shared/'scripts/project.py',*args],
+                                      text=True,capture_output=True)
+            run('init',project,'测试','','','').check_returncode()
+            data=json.loads((project/'执行记录.json').read_text())
+            self.assertEqual({k:list(rows[0]) for k,rows in data.items()},fields)
+            run('check',project).check_returncode()
+            run('output-dir',project).check_returncode()
+            result=run('check',project,'--release')
+            self.assertNotEqual(result.returncode,0)
+            self.assertIn('暂不签收正式版',result.stdout)
+            self.assertFalse(list(Path(tmp).rglob('*.html')))
+            fields['分镜表'].append('镜号')
+            schema.write_text(json.dumps(fields))
+            invalid=Path(tmp)/'坏字段'
+            self.assertNotEqual(run('init',invalid,'测试','','','').returncode,0)
+            self.assertFalse(invalid.exists())
+    def test_rebuild_offline_pages(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            skills=Path(tmp)/'skills'
+            for name in ('_lala_shared','lalaqianchuan2','lala-creative','lala-production','lala-review'):
+                shutil.copytree(S.parent/name,skills/name,ignore=shutil.ignore_patterns('*.html','config.json'))
+            shared=skills/'_lala_shared'
+            subprocess.run([sys.executable,'-B',shared/'scripts/handbook.py'],check=True,capture_output=True)
+            docs=shared/'docs'
+            self.assertEqual({p.name for p in shared.rglob('*.html')},{'千川复刻操作手册.html','项目执行表.html'})
+            manual=(docs/'千川复刻操作手册.html').read_text()
+            pages=json.JSONDecoder().raw_decode(manual.split('const pages=',1)[1])[0]
+            self.assertEqual([p['id'] for p in pages if p['group']=='制作方法论'],['m'+str(i) for i in range(1,13)])
+            form=(docs/'项目执行表.html').read_text()
+            self.assertIn('千川复刻操作手册.html#m12',form)
+            self.assertEqual(json.loads(form.split('id="schema">',1)[1].split('</script>',1)[0]),
+                             json.loads((shared/'assets/项目执行表字段.json').read_text()))
     def test_independent(self):
         with tempfile.TemporaryDirectory() as t:
             root=Path(t)/'独立项目'

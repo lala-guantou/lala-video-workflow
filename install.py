@@ -19,6 +19,9 @@ def write(p,obj):
 def read(p):return json.loads(p.read_text())
 def run(*args,**kw):return sp.run(list(map(str,args)),check=True,**kw)
 def install():
+    sys.path.insert(0,str(SRC/'skills/_lala_shared/scripts'))
+    from project_fields import load_fields
+    load_fields()
     conf=dict(workspace=str(W),products=str(W/'产品'),projects=str(W/'项目'),asrPython=str(W/'.asr-faster/bin/python'),asrBackend='faster',asrModel='Systran/faster-whisper-small')
     config=S/'_lala_shared/config.json'
     pairs=[(SRC/'app',R)]+[(d,S/d.name) for d in (SRC/'skills').iterdir() if d.is_dir() and not d.name.startswith('.')]
@@ -30,7 +33,11 @@ def install():
             expected=files(src)
             if dest==R:
                 require((R/'.installed').is_file(),'工作目录已被占用')
-            else:require(expected==files(dest),'同名 Skill 已存在且内容不同，保留原目录 '+str(dest))
+            else:
+                present=files(dest)
+                # 可选网页删掉后仍可复检。已有同名文件仍逐字节核对，不覆盖。
+                require(all(p.suffix=='.html' for p in expected ^ present),'同名 Skill 已存在且内容不同，保留原目录 '+str(dest))
+                expected &= present
             require(all((dest/f).is_file() and not (dest/f).is_symlink() and (dest/f).read_bytes()==(src/f).read_bytes() for f in expected),'存在不同版本，未覆盖 '+str(dest))
     if config.exists():require(read(config)==conf,'保留已有配置，请先检查路径')
     for src,dest in pairs:

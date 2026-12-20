@@ -1,16 +1,11 @@
 """创建或检查本项目的可导入记录，拒绝覆盖和未知字段。"""
 import argparse
 import json
-import shutil
 from pathlib import Path
+from project_fields import load_fields
 
-ASSETS = Path(__file__).resolve().parents[1] / 'assets'
-FORM = ASSETS / '项目执行表.html'
-# 与表单共用唯一的字段定义
-columns = json.JSONDecoder().raw_decode(
-    FORM.read_text(encoding='utf-8').split('const fields=', 1)[1])[0]
-if len(columns) != 13:
-    raise ValueError('表格结构已变，请先同步手册')
+columns = load_fields()
+
 def release_checks(data):
     """核对交付所需的记录关联。程序不判断画面或声音质量。"""
     errors = []
@@ -151,8 +146,6 @@ elif args.action == 'init':
     if any(set(rows[0]) != set(columns[k]) for k,rows in data.items()):
         parser.error('表格字段发生变化，未写入项目')
     folder.mkdir(parents=True,exist_ok=False)
-    for f in ASSETS.glob('*.html'):
-        shutil.copyfile(f,folder/f.name)
     record.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8')
     status='待核对原片与产品素材' if args.reference.strip() else '待核对本案已有文件与任务范围'
     (folder/'进度.md').write_text(

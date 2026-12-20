@@ -11,6 +11,8 @@ for key in ('workspace','projects','products'):
 for n in ('lalaqianchuan2','lala-creative','lala-production','lala-review','video-transcript'):
     if not (skills/n/'SKILL.md').is_file():raise SystemExit('缺少 '+n)
 import story
+from project_fields import load_fields
+print('项目执行表', len(load_fields()), '张')
 if len(story.structures())!=8:raise SystemExit('广告结构缺失')
 for name in ('ffmpeg','ffprobe','node','curl','uv'):
     print(name,shutil.which(name) or '未找到')

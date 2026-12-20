@@ -11,7 +11,9 @@
 | lala-creative | 拆片、三版创意、选案后写分镜 |
 | lala-production | 素材复用、提示词组装、剪映制作 |
 | lala-review | 独立审片、问题定位和复检 |
-| _lala_shared | 共用方法论、项目执行表、操作手册和程序校验 |
+| _lala_shared | 共用方法论、执行表字段、校验程序和可选的离线页面 |
+
+请保留 [项目执行表字段.json](_lala_shared/assets/项目执行表字段.json)。建档、检查和验收直接使用该文件。离线手册和表单集中在 `_lala_shared/docs/`，删去网页不影响 Skill 运行。旧项目继续使用各自的 `执行记录.json` 和 `进度.md`。
 
 ## 本地配置
 

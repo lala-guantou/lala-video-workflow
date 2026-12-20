@@ -8,7 +8,7 @@
 
 ## 第一次用，从 Codex 开始
 
-下载完整代码并解压，打开文件夹里的 `docs/guide.html` 可以离线试走一遍。把下面这段话和解压目录一起交给本机 Codex。
+[下载最新分发包](https://github.com/lala-guantou/lala-video-workflow/releases/latest/download/lala-video-workflow.zip)并解压。想先试走一遍，可以双击 `docs/guide.html`。把下面这段话和解压目录一起交给本机 Codex。
 
 > 请读 README.md 和 AGENTS.md，先检查环境和已有同名文件，不覆盖。用一轮问题确认我电脑上的商品资料、卖点和图片在哪，帮我建好本地目录，确认默认商品、图片模型、视频模型、时长和画幅。先做本地检查和离线测试，通过后再引导我连接飞书 CLI 和剪映 MCP。说明需要下载和写入的内容。首次试跑只到三个创意方向，禁止生成和扣分。最后告诉我哪些已经真实验证、哪里还需要授权。
 
@@ -58,4 +58,10 @@
 - 本地存储不代表离线制作。Codex 与剪映会处理本任务所需的文字和素材。飞书保存参考片、创意、脚本、预览、审片记录和成片，其中可能出现商品信息。限制表格权限，只处理有权使用的素材。品牌卖点可用于制作和入库，不虚构实测。投放前另核实事实和使用授权。
 - 在仓库内运行 `python3.11 -B install.py test` 可做离线检查，无需登录飞书。测试不会实际提交剪映。真实消息、回调、画布、报价、导出和权限仍需在本机验收。
 
-[运行协议](app/新版流程.md) · [离线操作手册](skills/_lala_shared/千川复刻操作手册.html) · [第三方组件](NOTICE.md) · [贡献和问题反馈](CONTRIBUTING.md)
+## 查看规则和项目记录
+
+解压后打开 `skills/_lala_shared/docs/`。**千川复刻操作手册**收录了 12 章制作方法论和各阶段的检查规则。要手动填表，打开同目录的**项目执行表**，导入对应项目的 `执行记录.json`。导出会下载新文件，请核对后再更新项目记录。旧项目可直接导入。
+
+这些网页都可选。Skill 直接读取 [Markdown 方法论](skills/_lala_shared/references/方法论.md) 和 [13 张表的字段定义](skills/_lala_shared/assets/项目执行表字段.json)。新项目无需复制网页。
+
+[运行协议](app/新版流程.md) · [离线操作手册](skills/_lala_shared/docs/千川复刻操作手册.html) · [项目执行表](skills/_lala_shared/docs/项目执行表.html) · [第三方组件](NOTICE.md) · [贡献和问题反馈](CONTRIBUTING.md)
