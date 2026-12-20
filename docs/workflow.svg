@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="470" viewBox="0 0 1200 470" role="img" aria-labelledby="name desc">
+<title id="name">Lala 千川视频工作流</title><desc id="desc">飞书接收链接和商品，Codex 分析、给方向、写分镜，剪映生成和剪辑。成片通过复检后回到飞书。橙色标出需要用户决定的节点。</desc>
+<defs><linearGradient id="bg" x2="1" y2=".5"><stop stop-color="#102339"/><stop offset="1" stop-color="#113e49"/></linearGradient>
+<style>text{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#f4fafb;font-size:23px} .sm{font-size:18px;fill:#b6cedb}.h{font-size:29px;font-weight:640}.a{fill:#ffbb72;font-weight:600;font-size:19px}.line{stroke:#6bdcc3;stroke-width:2.8;fill:none;stroke-linecap:round;stroke-linejoin:round}</style>
+</defs>
+<rect width="1200" height="470" rx="24" fill="url(#bg)"/>
+<g fill="none" stroke="#6bdcc3" opacity=".11"><circle cx="1100" cy="50" r="110"/><circle cx="1100" cy="50" r="147"/><circle cx="1100" cy="50" r="180"/></g>
+<g transform="translate(44 37)"><rect width="56" height="52" rx="14" fill="#77efd3"/><path d="M22 14L40 26L22 38Z" fill="#153247"/></g>
+<text x="120" y="77" style="font-size:39px;font-weight:bold">Lala 千川视频工作流</text>
+<text x="1150" y="71" text-anchor="end" class="sm" style="letter-spacing:3px">FEISHU × CODEX × 剪映</text>
+<g fill="#ffffff" fill-opacity=".055" stroke="#85bbce" stroke-opacity=".28"><rect x="44" y="126" width="303" height="226" rx="18"/><rect x="397" y="126" width="405" height="226" rx="18"/><rect x="852" y="126" width="304" height="226" rx="18"/></g>
+<path class="line" d="M357 232h30l-8-8m8 8-8 8M812 232h30l-8-8m8 8-8 8"/>
+<g transform="translate(68 0)"><text y="170" class="h">飞书私聊</text><text y="212">发链接与商品名</text><text y="247" class="sm">CLI 核对本人 · 消息去重</text><text y="276" class="sm">读取本地商品资料与图片</text><text y="325" class="a">先在 Codex 设好本机目录</text></g>
+<g transform="translate(423 0)"><text y="170" class="h">Codex</text><text y="212">拉片 → 三个方向 → 分镜</text><text y="247" class="sm">每个项目独立对话 · 保存定稿</text><text y="276" class="sm">检查提示词、素材与对白</text><text y="325" class="a">选方向 · 确认分镜</text></g>
+<g transform="translate(876 0)"><text y="170" class="h">剪映 MCP</text><text y="212">制作 → 包装 → 预览</text><text y="247" class="sm">核对素材引用与生成参数</text><text y="276" class="sm">审片有问题就返修</text><text y="325" class="a">逐批确认 · 看成片</text></g>
+<path class="line" d="M1004 365v47H799 M395 412H194v-48l-8 9m8-9 8 9"/>
+<text x="598" y="420" text-anchor="middle" style="fill:#82efd5;font-weight:600">导出复检 → 飞书成片库</text></svg>

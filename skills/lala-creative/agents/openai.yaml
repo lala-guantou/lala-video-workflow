@@ -1,0 +1,4 @@
+interface:
+  display_name: "千川创意策划"
+  short_description: "分析原片的风格节奏与销售逻辑，交付创意和分镜"
+  default_prompt: "请用 $lala-creative，分析原片的风格节奏与销售逻辑，交付创意和分镜。"

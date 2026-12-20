@@ -1,0 +1,4 @@
+interface:
+  display_name: "千川复刻总控"
+  short_description: "根据已有材料和目标衔接策划、生产与验收"
+  default_prompt: "请用 $lalaqianchuan2，根据已有材料和目标衔接策划、生产与验收。"

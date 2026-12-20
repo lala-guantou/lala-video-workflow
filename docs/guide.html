@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lala 千川视频工作流 · 交互指南</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f4;color:#132f3d;font:16px/1.62 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{max-width:1120px;margin:auto;padding:26px 36px 48px}header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}header{padding-bottom:24px;border-bottom:1px solid #cfddd8}
+.logo{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:700}.logo span{background:#123b47;color:#81f1d6;border-radius:12px;width:39px;height:39px;display:grid;place-items:center;font-size:16px}a{color:#006b5c;text-decoration-thickness:1px;text-underline-offset:4px}
+h1{font-size:clamp(30px,4.8vw,50px);line-height:1.25;margin:37px 0 10px;letter-spacing:-.03em}h2{margin:9px 0 14px;font-size:26px;line-height:1.32}p{margin:0 0 19px}.sub,footer{color:#536972}nav{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:30px 0 12px}
+button{cursor:pointer;border:1px solid #d2dedb;background:#fff;border-radius:10px;color:inherit;font:inherit;padding:11px 14px;font-weight:550}button:hover{border-color:#008071}button:focus-visible{outline:3px solid #dd8636;outline-offset:2px}nav button[aria-pressed=true]{background:#103845;color:#fff;border-color:#103845}nav small{opacity:.7;margin-right:8px;font-variant-numeric:tabular-nums}
+section{display:grid;grid-template-columns:1fr 1.08fr;min-height:390px;background:#fff;border:1px solid #dce6e1;border-radius:19px;overflow:hidden}
+article,aside{padding:clamp(22px,3.7vw,42px);display:flex;flex-direction:column;justify-content:center}aside{background:#113542;color:#e9f8f9;position:relative;isolation:isolate}
+aside:before{content:"";position:absolute;inset:0;background:repeating-radial-gradient(circle at 105% -10%,transparent 0px 27px,#84f5e212 28px 29px);z-index:-1}
+#preview{white-space:pre-wrap;border-radius:13px;background:#f4fbfa;color:#143844;padding:18px 20px;line-height:1.75;font-size:15px;overflow-wrap:anywhere}
+.tag{font-weight:650;font-size:13px;letter-spacing:2px;color:#00705d}aside .tag{color:#8ce8d4;margin-bottom:16px}#note{padding:11px 15px;border-left:3px solid #eca254;background:#fff8ed;font-size:15px;margin-bottom:0}
+#actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}#actions button{font-size:14px;background:#204958;color:#fff;border-color:#53808a;padding:9px 12px}#actions button[aria-pressed=true]{background:#95ecd8;color:#113542}#response{font-size:14px;color:#cfeedf;min-height:24px;margin:11px 0 0}
+footer{margin-top:18px;font-size:14px}.next{background:#e3f2ee;border:0;color:#166355}.muted{font-size:13px;letter-spacing:1px}
+@media(max-width:780px){main{padding:17px 16px}nav{grid-template-columns:repeat(3,1fr)}nav button{padding:10px 4px}section{grid-template-columns:1fr}h1{margin-top:24px}header{padding-bottom:16px}article,aside{padding:23px}footer{font-size:13px}}
+</style>
+<main>
+<header><div class="logo"><span>▶</span>Lala 千川视频工作流</div><a href="../skills/_lala_shared/千川复刻操作手册.html">查阅完整方法论 ↗</a></header>
+<h1>从参考视频到成片</h1>
+<p class="sub">先在 Codex 设好本机目录与模型，之后在飞书里选方向、看分镜、核费用和验收。</p>
+<nav aria-label="流程步骤"></nav>
+<section aria-live="polite">
+<article><div class="tag" id="tag"></div><h2 id="heading"></h2><p id="body"></p><div id="note"></div></article>
+<aside><div class="tag" id="where"></div><div id="preview"></div><div id="actions"></div><p id="response"></p></aside>
+</section>
+<footer><span>离线演示 · 所有按钮仅切换示例，不读文件、不发送、不扣费。</span><button class="next" id="next"></button></footer>
+</main>
+<script>
+const stages=[
+['准备','首次使用 · CODEX','商品和图片放在哪？','选好本地商品根目录。每款商品放一份商品资料和真实产品图，也可放已有定妆与场景图。助手检查缺项后，再连接飞书和剪映。','每次只选择一个商品。初始设置不会授权生成。','本地设置 · 选择方案预览','图片　Seedream 4.5\n视频　9:16，每次 1 条\n资料　商品资料 / 保温杯 450ml\n模型与时长须在剪映核实。',{'默认分段':'Seedance 2.0 Fast · 480P，每段不超过 15 秒。','整条 30 秒':'Seedance 2.6 Flash · 720P，一次生成。','整条 60 秒':'PixVerse · 480P，按界面核实具体版本。'}],
+['发链接','飞书 · 专用私聊','转发一条抖音分享链接','只处理绑定用户的新私聊。Codex 按本机商品名取资料，为每个任务建立专属对话和素材副本。','回复「进度」查状态。再次转发同一链接会新建项目。','消息示例','[可播放的抖音视频分享链接]\n商品：保温杯 450ml',{'我有默认商品':'可以只发参考片链接。','没有默认商品':'另起一行写与本地文件夹完全一致的商品名。'}],
+['选方向','创意 · 原片拆解','先看原片为什么能卖','把故事、视听风格、音乐与节奏对照到镜头，用原片的关键动作解释它怎样引出商品。再比较三种改法。','以下是虚构的演示案例。真实脚本只使用本地商品支持的卖点。','方向卡 · 三选一','原片靠赶车时的小麻烦留人，用一个单手动作回应痛点。\n\nA　沿用赶车剧情和单手开盖特写\nB　换成一手抱文件的上班场景\nC　改为演示杯身与杯架的匹配',{'选 A':'保留原片主要冲突、转折和证明方式。','选 B':'替换消费痛点，核对后面的动作是否仍然成立。','选 C':'换卖点时一起换演示，先核对真实规格。'}],
+['看分镜','创意 · 定稿','逐镜核对动作和对白','先看分镜能否说清购买理由，再核对产品图、人物定妆、场景与特殊动作。镜头切换和生成单元分开安排。','只压缩重复描述，保留演示的每一步。确定分镜不等于同意扣费。','分镜卡 · 示例片段','0–2 秒　中景跟拍，女主夹着文件走向电梯。\n2–4 秒　手部近景，拇指按下杯盖，咔哒一声。\n对白　“腾不出手？按一下就开。”',{'确认分镜':'进入素材核对，缺图才申请补图。','暂停':'保留当前文件。'}],
+['核费用','制作 · 剪映 MCP','报价明确后再决定','核对真实素材引用、提示词、模型、数量与时长。图片和视频分开发卡，提交前再次核对。单段用同期声，多段对白使用统一音轨。','没报价只允许查价。上限不可执行、参数变更或原提交状态不明时，不继续提交。','视频卡 · 无报价示例','用途　开场与开盖演示\n模型　Seedance 2.0 Fast\n规格　480P · 9:16 · 12 秒 · 1 条\n参考视频　不上传\n预计积分与上限　尚未取得',{'重新查价':'仅查询，不会启动视频生成。','暂停':'取得报价后还需要单独同意本批。'}],
+['验收','验收 · 复检后入库','看完整预览，再决定导出','核对产品外形、人物与口型、卖点演示、字幕、音乐卡点和剪辑节奏。局部问题退回修正，付费返修另行确认。','通过验收不等于已获投放许可。工作流不会自动发布。','成片卡 · 示意','预览包含包装、字幕、对白和配乐。\n\n用户确认 → 正式导出 → 再次验收\n本机项目的「成片」目录 + 飞书成片库',{'确认并导出':'正式文件与已批预览匹配后才能入库。','修改后再看':'退回原项目，改完重新看成片。'}]
+]
+const el=id=>document.getElementById(id),nav=document.querySelector('nav')
+let pos=0
+stages.forEach((row,i)=>{const button=document.createElement('button');button.innerHTML='<small>0'+(i+1)+'</small>'+row[0];button.onclick=()=>show(i);nav.append(button)})
+function show(i){
+ pos=i;const row=stages[i]
+ Array.from(nav.children).forEach((b,n)=>b.setAttribute('aria-pressed',n===i))
+ ;['tag','heading','body','note','where','preview'].forEach((id,n)=>el(id).textContent=row[n+1])
+ el('actions').replaceChildren();el('response').textContent=''
+ Object.entries(row[7]).forEach(([option,answer])=>{const b=document.createElement('button');b.textContent=option;b.onclick=()=>{[...el('actions').children].forEach(btn=>btn.setAttribute('aria-pressed',btn===b));el('response').textContent=answer};el('actions').append(b)})
+ if(i===0)el('actions').firstChild.click();el('next').textContent=i===5?'从头看 ↺':'下一步　'+stages[i+1][0]+' →'
+}
+el('next').onclick=()=>show((pos+1)%6);show(0)
+</script></html>

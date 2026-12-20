@@ -1,0 +1,4 @@
+interface:
+  display_name: "千川成片验收"
+  short_description: "核验候选成片，给出入库结论和带秒点的问题清单"
+  default_prompt: "请用 $lala-review，核验候选成片，给出入库结论和带秒点的问题清单。"

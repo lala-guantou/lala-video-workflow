@@ -1,0 +1,4 @@
+interface:
+  display_name: "千川内容生产"
+  short_description: "把已定内容制作成带字幕、声音和包装的候选成片"
+  default_prompt: "请用 $lala-production，把已定内容制作成带字幕、声音和包装的候选成片。"
