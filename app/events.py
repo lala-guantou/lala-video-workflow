@@ -60,35 +60,71 @@ def claim(d,chat):
         d.execute("INSERT INTO instant_runs VALUES(?,?,'running',?,NULL,unixepoch())",(row['job'],row['event'],row['thread']))
         return dict(row)
 
-def turn(c,tid,prompt):
-    result=c.call('turn/start',dict(threadId=tid,input=[dict(type='text',text=prompt)]))
+def access(thread):
+    """后台没有人能点批准，所以每轮写明权限。只开放本工作流要写的目录和联网。
+
+    本人在 Codex 里已设为完全访问的，沿用本人的设置。"""
+    now=thread.get('sandbox') or {}
+    if now.get('type') in ('dangerFullAccess','externalSandbox'):return {}
+    import v1
+    conf=v1.config()
+    home=Path.home()
+    roots=[Path(conf['projects']),Path(conf['products']),ROOT/'运行',
+           home/'.cache/uv',                                  # 分轨用的本地 Python 环境
+           home/'.lark-cli',home/'Library/Application Support/lark-cli']  # 飞书登录续期
+    roots=[str(p.expanduser().resolve()) for p in roots if p.expanduser().is_dir()]
+    policy=dict(type='workspaceWrite',networkAccess=True,
+                writableRoots=list(dict.fromkeys([*now.get('writableRoots',[]),*roots])))
+    # 本人已启用自动审核时保留，否则遇到越权直接拒绝，不停在没人能点的确认框。
+    if thread.get('approvalsReviewer','user')!='user':return dict(sandboxPolicy=policy)
+    return dict(sandboxPolicy=policy,approvalPolicy='never')
+
+def turn(c,tid,prompt,**permit):
+    result=c.call('turn/start',dict(threadId=tid,input=[dict(type='text',text=prompt)],**permit))
     while True:
         m=c.receive()
         if m.get('method')=='turn/completed' and m['params']['turn']['id']==result['turn']['id']:
             if m['params']['turn']['status']!='completed':raise RuntimeError('turn incomplete')
             return
 
+def prepare(d,job,rev):
+    """拆解前先取原片。取不到就直接告诉本人，不再空跑一轮对话。"""
+    import v1,fetch
+    t=v1.task(d,job)
+    if rev is None or not t or (t['phase'],t['state'],t['rev'])!=('intake','queued',rev):return True
+    url=d.execute('select url from jobs where id=?',(job,)).fetchone()[0]
+    if fetch.fetch(job,url):return True
+    with d:
+        v1.move(d,t,'intake','blocked',json.loads(t['payload']),
+                '没能取到这条抖音原片。请先确认链接能公开播放、电脑能联网并装有 Chrome，再重新转发一次。')
+    return False
+
 def run(path,entry):
     job,event,tid=entry['job'],entry['event'],entry['thread']
     d=connect(path)
+    if not prepare(d,job,revision(event)):
+        d.close()
+        return
     with RPC() as c:
         if event=='open':
             folder=HERE/'运行'/'任务'/job
             folder.mkdir(mode=0o700,parents=True,exist_ok=True)
-            tid=str(uuid.UUID(c.call('thread/start',dict(cwd=str(folder),ephemeral=False))['thread']['id']))
+            opened=c.call('thread/start',dict(cwd=str(folder),ephemeral=False))
+            tid=str(uuid.UUID(opened['thread']['id']))
             with d:d.execute("UPDATE instant_runs SET thread=? WHERE job=? AND event='open' AND state='running'",(tid,job))
             c.call('thread/name/set',dict(threadId=tid,name='千川视频 · '+job))
-            turn(c,tid,'这是飞书视频 '+job+' 的专属对话。本轮仅回复已就绪，不调用任何工具，不启动制作。')
+            turn(c,tid,'这是飞书视频 '+job+' 的专属对话。本轮仅回复已就绪，不调用任何工具，不启动制作。',**access(opened))
             if c.call('thread/read',dict(threadId=tid,includeTurns=False))['thread']['id']!=tid:raise RuntimeError('thread mismatch')
             with d:
                 if d.execute("UPDATE video_threads SET thread=?,verified=1,reserved=unixepoch() WHERE job=? AND thread IS NULL AND ticket IS NULL",(tid,job)).rowcount!=1:raise RuntimeError('binding changed')
         else:
-            if c.call('thread/resume',dict(threadId=tid))['thread']['id']!=tid:raise RuntimeError('wrong thread')
+            resumed=c.call('thread/resume',dict(threadId=tid))
+            if resumed['thread']['id']!=tid:raise RuntimeError('wrong thread')
             if revision(event) is None:raise ValueError('invalid revision')
             prompt=(f'继续本对话绑定的新版千川任务第 {revision(event)} 版。'
                     f'先读 {ROOT / "新版流程.md"}，'
                     f'进入 {ROOT} 后运行 python3 v1.py next，遵守返回的指令。')
-            turn(c,tid,prompt)
+            turn(c,tid,prompt,**access(resumed))
     d.close()
 
 def finish(d,entry,error,live=False):

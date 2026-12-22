@@ -3,7 +3,7 @@ import hashlib,json,os,re,sqlite3,sys,time
 from pathlib import Path
 from review import queue
 import products as catalog
-import task_assets, pricing
+import task_assets, pricing, fetch
 
 ROOT=Path(__file__).resolve().parent
 SHARED=Path.home()/'.codex/skills/_lala_shared'
@@ -193,7 +193,7 @@ def apply(d,t,cmd,a):
                 x['directory']=str(Path(config()['products'])/info['folder'])
             except (ValueError,RuntimeError,OSError) as exc:
                 x['library_error']=str(exc) if type(exc) is ValueError else '本地商品资料不全，请核对目录和文件'
-        return dict(phase=p,rev=t['rev'],project=str(project),url=job['url'],products=x.get('directory') if x.get('isolated') else config()['products'],record=x)
+        return dict(phase=p,rev=t['rev'],project=str(project),url=job['url'],fetched=str(fetch.ready(j) or ''),products=x.get('directory') if x.get('isolated') else config()['products'],record=x)
     require(a['rev']==t['rev'],'已过期')
     if cmd=='product' and x.get('isolated') and p in ('intake','script','make','repair'):
         name=a['product']

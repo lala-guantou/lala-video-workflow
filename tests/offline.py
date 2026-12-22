@@ -199,6 +199,59 @@ class Flow(unittest.TestCase):
                 act('verdict',result='通过',review='已核对',passes=list('一二三四五'),groups=list('甲乙丙丁'),sha256=sha,music_compare=compare,matches_preview=True)
                 if file=='b.mp4':click('确认并导出')
             self.assertEqual(v1.task(d,j)['phase'],'done')
+    def test_access(self):
+        roots=lambda x:x['sandboxPolicy']['writableRoots']
+        x=events.access(dict(sandbox=dict(type='readOnly'),approvalsReviewer='user'))
+        self.assertEqual((x['approvalPolicy'],x['sandboxPolicy']['type'],x['sandboxPolicy']['networkAccess']),('never','workspaceWrite',True))
+        self.assertIn(str(r/'运行'),roots(x))
+        self.assertIn(v1.config()['projects'],roots(x))
+        # 不开放整个用户目录、程序目录和 Skill
+        for wide in (h,r,s,h/'Desktop'):self.assertNotIn(str(wide),roots(x))
+        self.assertEqual(events.access(dict(sandbox=dict(type='dangerFullAccess'))),{})
+        x=events.access(dict(sandbox=dict(type='workspaceWrite',writableRoots=['/own']),approvalsReviewer='auto_review'))
+        self.assertNotIn('approvalPolicy',x)
+        self.assertIn('/own',roots(x))
+    def test_fetch(self):
+        import fetch
+        def fake(ok):
+            def run(cmd,**kw):
+                if cmd[0]!='node':raise subprocess.CalledProcessError(1,cmd)
+                out=Path(cmd[-1]);out.mkdir()
+                (out/'half').touch()
+                if ok:
+                    (out/'a.mp4').write_bytes(b'v');(out/'douyin-source.json').write_text('{}')
+            return run
+        self.send()
+        j=self.pending()[0]['job']
+        with patch.object(fetch.subprocess,'run',side_effect=fake(True)) as run:
+            self.assertTrue(events.prepare(self.d,j,1))
+            self.assertTrue(events.prepare(self.d,j,1))
+            self.assertEqual(run.call_count,2)  # 取片一次，分轨尝试一次，第二轮不重做
+        self.assertEqual(v1.apply(self.d,v1.task(self.d,j),'next',{})['fetched'],str(fetch.folder(j)))
+        self.send(message_id='om_bad')
+        j=next(i['job'] for i in self.pending() if i['job']!=j)
+        with patch.object(fetch.subprocess,'run',side_effect=fake(False)) as run:
+            self.assertFalse(events.prepare(self.d,j,1))
+            self.assertEqual(run.call_count,2)
+        t=v1.task(self.d,j)
+        self.assertEqual((t['phase'],t['state']),('intake','blocked'))
+        self.assertIn('没能取到',self.d.execute('select body from review_outbox order by rowid desc limit 1').fetchone()[0])
+        v1.finished(self.d,j,1,True)
+        self.assertEqual(v1.task(self.d,j)['rev'],t['rev'])
+    def test_weights(self):
+        sys.path.insert(0,str(s/'_lala_shared/scripts'))
+        import weights
+        with tempfile.TemporaryDirectory() as tmp,patch.dict(os.environ,dict(XDG_CACHE_HOME=tmp)):
+            for k in ('HF_HUB_CACHE','HF_HOME','TORCH_HOME'):os.environ.pop(k,None)
+            self.assertIsNone(weights.find())
+            old=Path(tmp)/'torch/hub/checkpoints'/weights.LEGACY
+            old.parent.mkdir(parents=True);old.touch()
+            self.assertEqual(weights.find(),old)
+            snap=Path(tmp)/'huggingface/hub'/weights.HF_MODEL/'snapshots/x'
+            snap.mkdir(parents=True);(snap/'955717e8.safetensors').touch()
+            self.assertEqual(weights.find(),old)
+            (snap/'htdemucs.yaml').touch()
+            self.assertEqual(weights.find(),snap/'955717e8.safetensors')
     def test_conflict(self):
         p=s/'lala-creative/SKILL.md'
         data=p.read_bytes()

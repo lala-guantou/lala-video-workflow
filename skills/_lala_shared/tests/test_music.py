@@ -32,6 +32,22 @@ class Music(unittest.TestCase):
     def check(self,stage='release'):
         m.save(self.root,self.doc)
         return m.check(self.root,self.data,self.r,stage)
+    def test_reuse_split(self):
+        """后台已分好的音轨只在原片音轨完全一致时复用。"""
+        from unittest.mock import patch
+        for same in (True,False):
+            with self.subTest(same=same),tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp).resolve();made=root/'原片';made.mkdir()
+                for name in ('clip.mp4',m.MIX,*m.STEMS):
+                    (made/name).write_bytes((self.root/name).read_bytes())
+                m.extract(root,'原片/clip.mp4',None)
+                if not same:(made/m.MIX).write_bytes(b'other')
+                with patch.object(m.subprocess,'run',side_effect=RuntimeError('separate')):
+                    if same:
+                        m.separate(root)
+                        self.assertEqual({k:m.read(root)['文件校验'][k] for k in m.STEMS},{k:m.digest(root/k) for k in m.STEMS})
+                    else:
+                        with self.assertRaisesRegex(RuntimeError,'separate'):m.separate(root)
     def test_phases(self):
         for stage in ['source','directions','plan','script','release']: self.check(stage)
     def test_no_early_track(self):

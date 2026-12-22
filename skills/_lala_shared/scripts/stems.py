@@ -1,12 +1,17 @@
 """本地分离。输入为 music.py 生成的双声道 PCM。"""
-import sys, subprocess, wave
+import os, sys, subprocess, wave
 from pathlib import Path
+import weights
+
+found=weights.find()
+if not found:
+    raise SystemExit('缺本地 htdemucs 权重，停止分离')
+if found.suffix=='.safetensors':
+    os.environ['HF_HUB_OFFLINE']='1'
 import torch
 from demucs.api import Separator
 
 root=Path(sys.argv[1])
-if not (Path(torch.hub.get_dir())/'checkpoints/955717e8-8726e21a.th').is_file():
-    raise SystemExit('缺本地 htdemucs 权重，停止分离')
 with wave.open(str(root/'原片混音.wav')) as f:
     assert (f.getframerate(),f.getnchannels(),f.getsampwidth())==(44100,2,2)
     x=torch.frombuffer(bytearray(f.readframes(f.getnframes())),dtype=torch.int16).view(-1,2).T.float()/32768

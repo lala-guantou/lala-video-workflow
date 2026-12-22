@@ -29,9 +29,11 @@ preferences 按提示录入刚确认的本地设置，让用户已选的内容�
     python3.11 -B install.py doctor
     python3.11 -B "$HOME/.codex/skills/_lala_shared/scripts/doctor.py"
 
+已装过旧版时 install 会因内容不同而停止，不会覆盖。先运行 stop，征得同意后把「~/Library/Application Support/LalaWorkflow」和 ~/.codex/skills 下本项目的六个目录（五个 Skill 和 _lala_shared）移到备份文件夹，再重新 install、deps。桌面工作区里的商品资料、设置和语音环境不用动。旧版已接通过飞书的，把备份里的 local.json 和 base.json 放回原位，进行中的旧任务不会接续，请先做完或重新转发。
+
 install 只复制文件并建目录。test 使用临时账号目录和模拟消息，检查输出有无跳过。deps 经同意用 npm 在服务目录单独安装 @larksuite/cli 1.0.23 和卡片监听 1.0.101，不修改全局 CLI。models 经同意下载本地语音识别和分轨模型。用 python3.11 -B -m unittest discover -s skills/_lala_shared/tests -p test_music.py 检查分轨。不要在缺模型时宣称音乐分析可用。
 
-检查 codex login status，需登录时引导用户登录。检查 codex app-server --help 和 codex mcp list --json 的启用名称，勿展示原始返回。新会话应能找到五个 Skill、可执行本案目录内的脚本、可访问运行目录和工作区。只在用户专用目录授予必要访问权限，不全局放开。确认剪映专业版已登录，使用官方剪映 MCP 配置 jianying 并用只读能力核对实际连接。仅配置存在不等于连接成功。需要画布操作时另核对 Ego 浏览器及对应连接，工具未提供时明确说明，勿用系统按键替代。不要发制作请求试连。
+检查 codex login status，需登录时引导用户登录。检查 codex app-server --help 和 codex mcp list --json 的启用名称，勿展示原始返回。新会话应能找到五个 Skill、可执行本案目录内的脚本、可访问运行目录和工作区。后台对话会自动只开放项目、产品副本、运行目录、uv 缓存和飞书 CLI 目录的写入，并允许联网，无需为它改全局权限。用户已在 Codex 设为完全访问的，沿用其设置。取抖音原片和首次分轨由后台服务在对话外完成。确认剪映专业版已登录，使用官方剪映 MCP 配置 jianying 并用只读能力核对实际连接。仅配置存在不等于连接成功。需要画布操作时另核对 Ego 浏览器及对应连接，工具未提供时明确说明，勿用系统按键替代。不要发制作请求试连。
 
 ## 3. 连接私聊
 

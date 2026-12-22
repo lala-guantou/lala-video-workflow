@@ -1,5 +1,5 @@
 """本案原片音轨、配乐分析与卡点核验。只读写本地文件。"""
-import argparse, hashlib, json, subprocess, tempfile
+import argparse, hashlib, json, shutil, subprocess, tempfile
 from pathlib import Path
 from decimal import Decimal as D
 from fractions import Fraction
@@ -68,7 +68,6 @@ def extract(root,name,index):
                             '-ar','44100','-ac','2','-c:a','pcm_s16le',str(out)],check=True)
             need(out.stat().st_size>80,'音轨为空')
             with (root/MIX).open('xb') as target, out.open('rb') as f:
-                import shutil
                 shutil.copyfileobj(f,target)
         m['文件校验'][MIX]=digest(root/MIX)
     save(root,m)
@@ -77,6 +76,13 @@ def separate(root):
     m=read(root)
     need(MIX in m['文件校验'],'无原片音轨')
     need(all(not (root/p).exists() for p in STEMS),'分离文件已存在，禁止覆盖')
+    # torch 在 Codex 沙盒里会崩溃。后台取片时已在原片目录分好，音轨完全一致才复用。
+    made=(root/m['原片']).parent
+    if made!=root and all((made/p).is_file() for p in (MIX,*STEMS)) and digest(made/MIX)==m['文件校验'][MIX]:
+        for name in STEMS:
+            shutil.copyfile(made/name,root/name)
+            m['文件校验'][name]=digest(root/name)
+        return save(root,m)
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         (Path(tmp)/MIX).symlink_to(local(root,MIX))
         subprocess.run(['uv','run','--no-project','--offline','--python','3.11','--with','demucs==4.1.0','--with','numpy',

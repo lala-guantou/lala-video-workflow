@@ -62,7 +62,9 @@ def doctor():
     if not CLI.is_file():missing.append('卡片服务，运行 deps')
     if not (R/'.installed').exists():missing.append('本地安装')
     if not (W/'.asr-faster/bin/python').is_file():missing.append('本地语音识别')
-    if not (H/'.cache/torch/hub/checkpoints/955717e8-8726e21a.th').is_file():missing.append('本地分轨权重')
+    sys.path.insert(0,str(SRC/'skills/_lala_shared/scripts'))
+    import weights
+    if not weights.find():missing.append('本地分轨权重，运行 models')
     if not (R/'cli/node_modules/.bin/lark-cli').exists():missing.append('专用飞书 CLI，运行 deps')
     for a in ('Google Chrome','剪映专业版'):
         if not any((p/(a+'.app')).is_dir() for p in [Path('/Applications'),H/'Applications']):print('请核对应用位置及登录',a)
