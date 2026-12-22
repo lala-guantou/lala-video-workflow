@@ -178,11 +178,16 @@ def apply(d,t,cmd,a):
     job=dict(d.execute('select * from jobs where id=?',(j,)).fetchone())
     project=Path(config()['projects'])/j
     require(x['skills']==locks(),'项目规则已变化，请先核对版本')
+    products=Path(config()['products'])
+    if x.get('isolated'):
+        products=products/j
+        require(products.parent==Path(config()['products']) and products.resolve()==products,'商品副本目录越界')
+        products.mkdir(mode=0o700,exist_ok=True)
     def library(name):
         source=Path(x['settings']['source'])
         info=catalog.lookup(name,source)
         if x.get('isolated'):
-            return task_assets.snapshot(Path(config()['products']),j,info,source)
+            return task_assets.snapshot(products,j,info,source)
         return info
     if cmd=='next':
         if x.get('catalog') and x.get('product') and p!='spent':
@@ -190,7 +195,7 @@ def apply(d,t,cmd,a):
                 info=library(x['product'])
                 require(not x.get('catalog_version') or info['version']==x['catalog_version'],'已核验商品发生变化')
                 x['library']=info
-                x['directory']=str(Path(config()['products'])/info['folder'])
+                x['directory']=str(products/info['folder'])
             except (ValueError,RuntimeError,OSError) as exc:
                 x['library_error']=str(exc) if type(exc) is ValueError else '本地商品资料不全，请核对目录和文件'
         return dict(phase=p,rev=t['rev'],project=str(project),url=job['url'],fetched=str(fetch.ready(j) or ''),products=x.get('directory') if x.get('isolated') else config()['products'],record=x)
@@ -204,7 +209,7 @@ def apply(d,t,cmd,a):
         with d:
             require(d.execute('update v1_tasks set payload=? where job=? and rev=?',(js(x),j,t['rev'])).rowcount==1,'版本已更新')
             d.execute('update jobs set product=? where id=?',(name,j))
-        return dict(directory=str(Path(config()['products'])/info['folder']),library=info)
+        return dict(directory=str(products/info['folder']),library=info)
     def change(phase,msg='',state='queued'):
         with d:
             n=move(d,t,phase,state,x,msg,a)
@@ -258,12 +263,10 @@ def apply(d,t,cmd,a):
         store.sync_stage(job,'已有分镜')
         return change('plan',a['script']+'\n'+a['materials']+'\n回复「{号}确认分镜」或「{号}暂停」。这一步不授权生成。','waiting')
     if p in ('make','repair','export','approved') and cmd in ('quote','reserve','candidate'):
-        products=Path(config()['products'])
         product=products/x.get('folder',x['product'])
         require(product.parent==products and product.is_dir() and product.resolve()==product and '示例产品' not in product.name,'缺少对应商品目录')
         require(x.get('assets') and all(digest(file(product,k))==v for k,v in x['assets'].items()),'请先核验商品图片和素材版本')
     if p in ('make','repair') and cmd=='assets':
-        products=Path(config()['products'])
         product=products/x.get('folder',a['product'])
         require(product.parent==products and product.is_dir() and product.resolve()==product and '示例产品' not in product.name and (not x['product'] or x['product']==a['product']),'商品不匹配')
         require(a['verified'] is True and file(product,a['image']).suffix.lower() in ('.jpeg','.jpg','.png','.webp','.heic'),'缺实物图或未核对商品')

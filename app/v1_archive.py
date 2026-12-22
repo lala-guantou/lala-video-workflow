@@ -50,7 +50,7 @@ def sync_reference(job, source, report):
     for field in "开头钩子 叙事结构 镜头语言 情绪曲线 卖点呈现 转化逻辑 待核实".split():
         if field in report.get("analysis_fields", {}):
             fields[field] = report["analysis_fields"][field]
-    with TemporaryDirectory() as folder:
+    with TemporaryDirectory(dir=Path(source).parent) as folder:
         cover = Path(folder) / "首帧.jpg"
         subprocess.run(
             [media_tool("ffmpeg"), "-loglevel", "error", "-i", str(source),

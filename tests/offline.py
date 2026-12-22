@@ -200,22 +200,23 @@ class Flow(unittest.TestCase):
                 if file=='b.mp4':click('确认并导出')
             self.assertEqual(v1.task(d,j)['phase'],'done')
     def test_access(self):
-        roots=lambda x:x['sandboxPolicy']['writableRoots']
-        x=events.access(dict(sandbox=dict(type='readOnly'),approvalsReviewer='user'))
-        self.assertEqual((x['approvalPolicy'],x['sandboxPolicy']['type'],x['sandboxPolicy']['networkAccess']),('never','workspaceWrite',True))
-        self.assertIn(str(r/'运行'),roots(x))
-        self.assertIn(v1.config()['projects'],roots(x))
-        # 不开放整个用户目录、程序目录和 Skill
-        for wide in (h,r,s,h/'Desktop'):self.assertNotIn(str(wide),roots(x))
-        self.assertEqual(events.access(dict(sandbox=dict(type='dangerFullAccess'))),{})
-        x=events.access(dict(sandbox=dict(type='workspaceWrite',writableRoots=['/own']),approvalsReviewer='auto_review'))
-        self.assertNotIn('approvalPolicy',x)
-        self.assertIn('/own',roots(x))
+        j='ab1234567890'
+        for kind in ('readOnly','dangerFullAccess','externalSandbox','workspaceWrite'):
+            x=events.access(dict(sandbox=dict(type=kind,writableRoots=['/own'])),j)
+            policy=x['sandboxPolicy']
+            self.assertEqual((x['approvalPolicy'],policy['type'],policy['networkAccess']),('never','workspaceWrite',True))
+            self.assertEqual(set(policy['writableRoots']),{str(r/'运行'),str(r/'任务'/j),
+                str(Path(v1.config()['projects'])/j),str(Path(v1.config()['products'])/j)})
+            self.assertEqual(x['cwd'],str(r/'任务'/j))
+        with self.assertRaises(ValueError):events.access({},'../escape')
+        link=Path(v1.config()['projects'])/'abcdefabcdef'
+        link.symlink_to(r)
+        with self.assertRaises(ValueError):events.access({},link.name)
     def test_fetch(self):
         import fetch
         def fake(ok):
             def run(cmd,**kw):
-                if cmd[0]!='node':raise subprocess.CalledProcessError(1,cmd)
+                if cmd[0]!='node':return
                 out=Path(cmd[-1]);out.mkdir()
                 (out/'half').touch()
                 if ok:
@@ -226,7 +227,7 @@ class Flow(unittest.TestCase):
         with patch.object(fetch.subprocess,'run',side_effect=fake(True)) as run:
             self.assertTrue(events.prepare(self.d,j,1))
             self.assertTrue(events.prepare(self.d,j,1))
-            self.assertEqual(run.call_count,2)  # 取片一次，分轨尝试一次，第二轮不重做
+            self.assertEqual(run.call_count,3)  # 取片、提取、分轨各一次
         self.assertEqual(v1.apply(self.d,v1.task(self.d,j),'next',{})['fetched'],str(fetch.folder(j)))
         self.send(message_id='om_bad')
         j=next(i['job'] for i in self.pending() if i['job']!=j)
@@ -238,6 +239,14 @@ class Flow(unittest.TestCase):
         self.assertIn('没能取到',self.d.execute('select body from review_outbox order by rowid desc limit 1').fetchone()[0])
         v1.finished(self.d,j,1,True)
         self.assertEqual(v1.task(self.d,j)['rev'],t['rev'])
+    def test_split_failure(self):
+        import fetch
+        self.send()
+        j=self.pending()[0]['job']
+        with patch.object(fetch,'fetch',side_effect=fetch.SplitError):
+            self.assertFalse(events.prepare(self.d,j,1))
+        self.assertEqual(v1.task(self.d,j)['state'],'blocked')
+        self.assertIn('分轨失败',self.d.execute('select body from review_outbox order by rowid desc limit 1').fetchone()[0])
     def test_weights(self):
         sys.path.insert(0,str(s/'_lala_shared/scripts'))
         import weights

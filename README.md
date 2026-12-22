@@ -6,7 +6,15 @@
 
 **适用环境**　macOS · 本机 Codex · 飞书专用机器人 · 剪映专业版及 MCP　｜　[安装指南](AGENTS.md) · [五个 Skill](skills/INSTALL.md) · [飞书四张表](base/README.md) · [MIT](LICENSE)
 
-## 第一次用，从 Codex 开始
+## 两种用法
+
+**进阶版 · 拆片写脚本**　把[方法论](skills/_lala_shared/references/方法论.md)和[创意策划规则](skills/lala-creative/SKILL.md)交给能看视频的 Agent，附上本地参考片和商品资料。
+
+> 请先拆出剧情、视听节奏、核心爆点和销售逻辑，再结合我的卖点给三个不同的创意方向。等我选定后写分镜和对白。只做策划，不接飞书或剪映，不生成素材。
+
+**完整版 · 从飞书到成片**　使用 Mac，准备 Chrome、可访问 GitHub 和 Hugging Face 的网络，并为依赖和模型预留数 GB 空间。先试到收到三个方向，再尝试制作。
+
+## 完整版安装，从 Codex 开始
 
 [下载最新分发包](https://github.com/lala-guantou/lala-video-workflow/releases/latest/download/lala-video-workflow.zip)并解压。想先试走一遍，可以双击 `docs/guide.html`。把下面这段话和解压目录一起交给本机 Codex。
 

@@ -14,9 +14,15 @@ if args.component=='asr':
     if not (v/'pyvenv.cfg').is_file() or v.is_symlink():p.error('语音虚拟环境目录冲突')
     exe=v/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
     pack={'mlx':'mlx-whisper','faster':'faster-whisper'}[c['asrBackend']]
-    subprocess.run(['uv','pip','install','--python',exe,pack,'huggingface-hub'],check=True)
+    subprocess.run(['uv','pip','install','--python',exe,pack,'huggingface-hub','socksio'],check=True)
     subprocess.run([exe,'-c','from huggingface_hub import snapshot_download;import sys;snapshot_download(sys.argv[1])',c['asrModel']],check=True)
     c['asrPython']=str(exe)
     config.write_text(json.dumps(c,ensure_ascii=False,indent=2),encoding='utf8')
 else:
-    subprocess.run(['uv','run','--no-project','--python','3.11','--with','demucs==4.1.0','--with','numpy','python','-c','from demucs.api import Separator; Separator(device="cpu",shifts=0)'],check=True)
+    import weights
+    runtime=['uv','run','--no-project','--python','3.11','--with','demucs==4.1.0','--with','numpy']
+    subprocess.run([*runtime,'python','-c','import demucs.api'],check=True)
+    if not weights.find():
+        subprocess.run([*runtime,'--with','socksio','python','-c',
+                        'from huggingface_hub import snapshot_download; snapshot_download("adefossez/HTDemucs",allow_patterns=["htdemucs.yaml","955717e8.safetensors"])'],check=True)
+    if not weights.find():p.error('未找到完整的分轨模型')

@@ -63,7 +63,7 @@ def check(project: Path, stage: str, data: dict):
             payload = json.loads((project / name).read_text(encoding='utf-8-sig'))
             product = payload.get('本次产品目录')
             if product:
-                products = Path(config['products']).resolve(strict=True)
+                products = Path(config['products']).resolve(strict=True) / project.name
                 if not Path(product).is_absolute() or not _within(products, product).is_dir():
                     raise ValueError('产品目录无效')
         args = (_within(project, data['actual']),) if stage == 'verify' else ()

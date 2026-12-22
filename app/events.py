@@ -60,24 +60,18 @@ def claim(d,chat):
         d.execute("INSERT INTO instant_runs VALUES(?,?,'running',?,NULL,unixepoch())",(row['job'],row['event'],row['thread']))
         return dict(row)
 
-def access(thread):
-    """后台没有人能点批准，所以每轮写明权限。只开放本工作流要写的目录和联网。
-
-    本人在 Codex 里已设为完全访问的，沿用本人的设置。"""
-    now=thread.get('sandbox') or {}
-    if now.get('type') in ('dangerFullAccess','externalSandbox'):return {}
+def access(thread,job):
     import v1
+    if not re.fullmatch('[a-f0-9]{12}',job):raise ValueError('项目编号异常')
     conf=v1.config()
-    home=Path.home()
-    roots=[Path(conf['projects']),Path(conf['products']),ROOT/'运行',
-           home/'.cache/uv',                                  # 分轨用的本地 Python 环境
-           home/'.lark-cli',home/'Library/Application Support/lark-cli']  # 飞书登录续期
-    roots=[str(p.expanduser().resolve()) for p in roots if p.expanduser().is_dir()]
-    policy=dict(type='workspaceWrite',networkAccess=True,
-                writableRoots=list(dict.fromkeys([*now.get('writableRoots',[]),*roots])))
-    # 本人已启用自动审核时保留，否则遇到越权直接拒绝，不停在没人能点的确认框。
-    if thread.get('approvalsReviewer','user')!='user':return dict(sandboxPolicy=policy)
-    return dict(sandboxPolicy=policy,approvalPolicy='never')
+    folder=ROOT/'任务'/job
+    roots=[Path(conf['projects'])/job,Path(conf['products'])/job,folder,ROOT/'运行']
+    for path in roots:
+        if path.resolve()!=path or path.is_symlink():raise ValueError('任务目录不可使用链接')
+        path.mkdir(mode=0o700,parents=True,exist_ok=True)
+    policy=dict(type='workspaceWrite',networkAccess=True,writableRoots=list(map(str,roots)),
+                excludeTmpdirEnvVar=True,excludeSlashTmp=True)
+    return dict(cwd=str(folder),sandboxPolicy=policy,approvalPolicy='never')
 
 def turn(c,tid,prompt,**permit):
     result=c.call('turn/start',dict(threadId=tid,input=[dict(type='text',text=prompt)],**permit))
@@ -93,7 +87,13 @@ def prepare(d,job,rev):
     t=v1.task(d,job)
     if rev is None or not t or (t['phase'],t['state'],t['rev'])!=('intake','queued',rev):return True
     url=d.execute('select url from jobs where id=?',(job,)).fetchone()[0]
-    if fetch.fetch(job,url):return True
+    try:
+        if fetch.fetch(job,url):return True
+    except fetch.SplitError:
+        with d:
+            v1.move(d,t,'intake','blocked',json.loads(t['payload']),
+                    '已取到原片，但音轨提取或分轨失败。请检查原片音轨、本地分轨模型和本任务的分轨.log，解决后重新转发。')
+        return False
     with d:
         v1.move(d,t,'intake','blocked',json.loads(t['payload']),
                 '没能取到这条抖音原片。请先确认链接能公开播放、电脑能联网并装有 Chrome，再重新转发一次。')
@@ -107,13 +107,13 @@ def run(path,entry):
         return
     with RPC() as c:
         if event=='open':
-            folder=HERE/'运行'/'任务'/job
+            folder=ROOT/'任务'/job
             folder.mkdir(mode=0o700,parents=True,exist_ok=True)
             opened=c.call('thread/start',dict(cwd=str(folder),ephemeral=False))
             tid=str(uuid.UUID(opened['thread']['id']))
             with d:d.execute("UPDATE instant_runs SET thread=? WHERE job=? AND event='open' AND state='running'",(tid,job))
             c.call('thread/name/set',dict(threadId=tid,name='千川视频 · '+job))
-            turn(c,tid,'这是飞书视频 '+job+' 的专属对话。本轮仅回复已就绪，不调用任何工具，不启动制作。',**access(opened))
+            turn(c,tid,'这是飞书视频 '+job+' 的专属对话。本轮仅回复已就绪，不调用任何工具，不启动制作。',**access(opened,job))
             if c.call('thread/read',dict(threadId=tid,includeTurns=False))['thread']['id']!=tid:raise RuntimeError('thread mismatch')
             with d:
                 if d.execute("UPDATE video_threads SET thread=?,verified=1,reserved=unixepoch() WHERE job=? AND thread IS NULL AND ticket IS NULL",(tid,job)).rowcount!=1:raise RuntimeError('binding changed')
@@ -124,7 +124,7 @@ def run(path,entry):
             prompt=(f'继续本对话绑定的新版千川任务第 {revision(event)} 版。'
                     f'先读 {ROOT / "新版流程.md"}，'
                     f'进入 {ROOT} 后运行 python3 v1.py next，遵守返回的指令。')
-            turn(c,tid,prompt,**access(resumed))
+            turn(c,tid,prompt,**access(resumed,job))
     d.close()
 
 def finish(d,entry,error,live=False):

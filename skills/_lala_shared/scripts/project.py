@@ -145,8 +145,11 @@ elif args.action == 'init':
         data['资产表'][0].update(编号='P01',类型='产品',名称='用户产品图',文件位置=args.image)
     if any(set(rows[0]) != set(columns[k]) for k,rows in data.items()):
         parser.error('表格字段发生变化，未写入项目')
-    folder.mkdir(parents=True,exist_ok=False)
-    record.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8')
+    folder.mkdir(parents=True,exist_ok=True)
+    if folder.is_symlink() or any(folder.iterdir()):
+        parser.error('请使用空项目目录')
+    with record.open('x',encoding='utf-8') as f:
+        json.dump(data,f,ensure_ascii=False,indent=2)
     status='待核对原片与产品素材' if args.reference.strip() else '待核对本案已有文件与任务范围'
     (folder/'进度.md').write_text(
         '# '+args.name+'\n\n当前阶段：'+status+'\n\n已确认范围与证据：\n\n资产、台词、母版与镜头版本：\n\n付费授权、上限及已用次数：无\n\n项目与任务编号：\n\n待解决项与下一步：\n\n交付路径及复检结论：\n', encoding='utf-8')

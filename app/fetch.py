@@ -11,17 +11,24 @@ SCRIPT=Path.home()/'.codex/skills/video-transcript/scripts/douyin.mjs'
 MUSIC=Path.home()/'.codex/skills/_lala_shared/scripts/music.py'
 DONE='取片完成'
 
-def folder(job):return ROOT/'运行/任务'/job/'原片'
+class SplitError(RuntimeError):pass
+
+def folder(job):
+    import re
+    if not re.fullmatch('[a-f0-9]{12}',job):raise ValueError('项目编号异常')
+    path=ROOT/'任务'/job/'原片'
+    if path.resolve()!=path or path.is_symlink():raise ValueError('任务目录不可使用链接')
+    return path
 def ready(job):
     p=folder(job)
     return p if (p/DONE).is_file() else None
 
 def split(out,video,log,timeout=900):
-    """分轨失败或无音轨不影响取片，对话里会按 Skill 如实说明。"""
+    """分轨异常时停止，不写完成标记。"""
     try:
         for args in (['extract',str(out),video.name],['separate',str(out)]):
             subprocess.run([sys.executable,'-B',str(MUSIC),*args],stdin=subprocess.DEVNULL,stdout=log,stderr=log,timeout=timeout,check=True)
-    except (OSError,subprocess.SubprocessError):pass
+    except (OSError,subprocess.SubprocessError) as exc:raise SplitError from exc
     (out/'配乐与卡点.json').unlink(missing_ok=True)  # 正式记录由本案自己建
 
 def fetch(job,url,tries=2,timeout=1200):

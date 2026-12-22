@@ -50,9 +50,12 @@ def validate(project,product,approved,paths):
             local.setdefault(p.stat().st_size,set()).add(sha(p))
     if not local:return
     # 目录外路径由 checked 拒绝，另对本案已复制的历史输出做逐字节指纹检查。
-    for root in (project.parent,product.parent):
+    roots=[project.parent,product.parent]
+    if product.parent.name==project.name:
+        roots.append(product.parent.parent)
+    for root in roots:
         for folder in root.iterdir():
-            if folder in (project,product) or folder.is_symlink() or not folder.is_dir():continue
+            if folder in (project,product,product.parent) or folder.is_symlink() or not folder.is_dir():continue
             for parent,dirs,files in os.walk(folder):
                 for name in files:
                     p=Path(parent)/name

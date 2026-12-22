@@ -42,7 +42,7 @@ def install():
     if config.exists():require(read(config)==conf,'保留已有配置，请先检查路径')
     for src,dest in pairs:
         if not dest.exists():shutil.copytree(src,dest,ignore=shutil.ignore_patterns('__pycache__','.DS_Store'))
-    for p in (W/'商品资料',W/'产品',W/'项目',RUN/'固定库',RUN/'任务',R/'bin'):p.mkdir(parents=True,exist_ok=True)
+    for p in (W/'商品资料',W/'产品',W/'项目',RUN/'固定库',R/'任务',R/'bin'):p.mkdir(parents=True,exist_ok=True)
     if not config.exists():write(config,conf)
     link=R/'bin/python3'
     if not link.exists():link.symlink_to(PY)
